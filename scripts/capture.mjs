@@ -64,6 +64,24 @@ function resolveTarget(sb, reelDir) {
   throw new Error(`storyboard.url "${t}" is neither a URL nor an existing path`);
 }
 
+// Mock screens are files in the reel folder, served under the product's origin so they can use its assets.
+const MOCK_PREFIX = '/__reelly/mock/';
+
+/** The URL an item or slide loads: its mock screen if it has one, otherwise its path on the product. */
+function itemUrl(base, item) {
+  return item.mock ? base + MOCK_PREFIX + item.mock : joinUrl(base, item.path);
+}
+
+async function routeMocks(context, base, reelDir) {
+  const root = path.resolve(reelDir);
+  await context.route(url => url.href.startsWith(base + MOCK_PREFIX), route => {
+    const rel = decodeURIComponent(new URL(route.request().url()).pathname.slice(MOCK_PREFIX.length));
+    const file = path.resolve(root, rel);
+    if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: 'not found' });
+    return route.fulfill({ path: file, contentType: MIME[path.extname(file).toLowerCase()] });
+  });
+}
+
 const joinUrl = (base, p) => (!p ? base + '/' : /^https?:/.test(p) ? p : base + (p.startsWith('/') ? p : '/' + p));
 
 function initScript({ hide, touch }) {
@@ -264,12 +282,13 @@ async function openPage(browser, sb, base, item, setupMod, reelDir) {
     timezoneId: sb.timezone || 'UTC',
   });
   await context.addInitScript(initScript({ hide: sb.hide, touch: !!sb.viewport.hasTouch }));
+  if (item.mock) await routeMocks(context, base, reelDir);
   const page = await context.newPage();
   page.on('pageerror', e => { console.warn(`  [page error] ${e.message}`); pageErrors.push(`${item.id}: ${e.message}`); });
   await page.clock.install({ time: T0 });
   const ctx = { context, page, baseURL: base, item, reelDir };
   if (setupMod?.beforeEach) await setupMod.beforeEach(ctx);
-  await page.goto(joinUrl(base, item.path), { waitUntil: 'load' });
+  await page.goto(itemUrl(base, item), { waitUntil: 'load' });
   await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
   if (setupMod?.afterLoad) await setupMod.afterLoad(ctx);
   // Pause the clock: from here on only runFor moves time.
@@ -398,7 +417,7 @@ async function captureShot(browser, sb, base, item, entry, outDir, setupMod, qua
   }
   process.stdout.write(`\r  ${item.id}: ${count} frames                 \n`);
   await context.close();
-  return { dir: path.relative(outDir, dir), count, pad, events, cursor: cursorTrack, camera: camOut, text, cursorVisible: usesPointer };
+  return { dir: path.relative(outDir, dir), count, pad, events, cursor: cursorTrack, camera: camOut, text, cursorVisible: usesPointer, ...(item.mock && { mock: item.mock }) };
 }
 
 async function captureMontage(browser, sb, base, item, entry, outDir, setupMod, quality, reelDir) {
@@ -413,7 +432,7 @@ async function captureMontage(browser, sb, base, item, entry, outDir, setupMod, 
   for (let k = 0; k < n; k++) {
     const s = defs[k % Math.max(1, defs.length)] || {};
     if (s.from) { slides.push({ k, from: s.from, at: s.at ?? 0, zoom: Math.min(maxZoom(sb), s.zoom ?? 1), center: s.center ?? null, push: s.push ?? 0.04 }); continue; }
-    const key = JSON.stringify([s.path, s.prepare]);
+    const key = JSON.stringify([s.path, s.mock, s.prepare]);
     if (!open || open.key !== key || s.fresh) {
       if (open) await open.context.close();
       const o = await openPage(browser, sb, base, { ...s, id: `${item.id}-${k}` }, setupMod, reelDir);
@@ -434,7 +453,7 @@ async function captureMontage(browser, sb, base, item, entry, outDir, setupMod, 
     let zoom = s.zoom ?? 1;
     if (zoom > maxZoom(sb)) zoom = maxZoom(sb);
     const text = await page.evaluate(() => window.__reelly.textBoxes(500));
-    slides.push({ k, file: path.relative(outDir, file), zoom, center, push: s.push ?? 0.04, text });
+    slides.push({ k, file: path.relative(outDir, file), zoom, center, push: s.push ?? 0.04, text, ...(s.mock && { mock: s.mock }) });
     process.stdout.write(`\r  ${item.id}: slide ${k + 1}/${n}   `);
   }
   if (open) await open.context.close();

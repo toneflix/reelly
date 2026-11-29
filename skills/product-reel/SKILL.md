@@ -21,7 +21,7 @@ Pick a short name (lowercase, no spaces) and make `reels/<name>/` in the user's 
 node $S/capture.mjs study <url-or-path> reels/<name>/study --max 12
 ```
 
-This crawls same-origin links, saves a screenshot per page and `study.json` (headings, buttons with selectors, inputs, visible text, README/docs next to a local product). Look at every screenshot. Also read the project's README, docs and routes if the product is in this repo. Work out:
+This crawls same-origin links, saves a screenshot and a static HTML snapshot per page and `study.json` (headings, buttons with selectors, inputs, visible text, README/docs next to a local product). Look at every screenshot. Also read the project's README, docs and routes if the product is in this repo. Work out:
 
 - what the product is for, in one sentence a stranger understands;
 - its 3 to 5 most visual moments (something moves, appears, fills in or connects);
@@ -63,7 +63,7 @@ If the product is a mobile app (Expo or React Native), follow "Mobile apps and E
       "text": "Every idea needs a *home.*" },               // *word* = bold emphasis
 
     { "type": "shot", "id": "editor", "section": "write", "bars": 4,
-      "path": "/#/editor",                                  // appended to url
+      "path": "/#/editor",                                  // appended to url; or "mock": "mocks/scan.html" (see "Mock screens")
       "prepare": [ { "do": "click", "target": "#new" } ],   // instant, before frame 0, not filmed
       "settle": 1,                                          // seconds of clock run after prepare (default 1)
       "cursor": [1500, 860],                                // where the pointer starts
@@ -179,7 +179,7 @@ Read `review/report.md`, then look at `review/overview.jpg` and every `review/<i
 
 Fix in the storyboard, re-capture only the shots you changed with `--only`, then re-run titles (if copy changed), music and compose, and review again. Two or three rounds is normal.
 
-When done, report to the user: the path of `reel.mp4`, `poster.jpg` and `storyboard.json`; what the review caught and you fixed; and what you could not check. You cannot hear the audio, so say that the score was checked only through `score.json` timings and levels.
+When done, report to the user: the path of `reel.mp4`, `poster.jpg` and `storyboard.json`; what the review caught and you fixed; which shots are mockups, if any; and what you could not check. You cannot hear the audio, so say that the score was checked only through `score.json` timings and levels.
 
 ## Mobile apps and Expo
 
@@ -192,7 +192,19 @@ A mobile app is filmed through its web build, inside a phone frame. Signs that t
 5. Clicks are taps: a fingertip dot appears only while pressed, so there is no pointer to watch travel. Leave about a beat between taps. Scroll the app's own scroll view with `"in"` (for example `"in": "#feed"`), since React Native screens rarely scroll the page.
 6. React Native Web turns `testID` into `data-testid` and `nativeID` into `id`, so target `[data-testid="add"]` or `#new-habit`. The study lists them.
 
-The web build cannot show native-only features: camera, maps, push notifications, haptics, biometrics, in-app purchases and other native modules render nothing, a fallback, or throw. Check the study screenshots and the review's page errors, leave those moments out, and tell the user which features the reel could not show. Filming the native app in an iOS Simulator or Android emulator is not supported.
+The web build cannot show native-only features: camera, maps, push notifications, haptics, biometrics, in-app purchases and other native modules render nothing, a fallback, or throw. Check the study screenshots and the review's page errors to find them. Filming the native app in an iOS Simulator or Android emulator is not supported; when one of those moments matters to the reel, film a mock screen instead (below), otherwise leave it out and tell the user.
+
+### Mock screens for native-only features
+
+A mock screen is an HTML page you write in the reel folder that looks like the native screen would. A shot or montage slide films it instead of the product with `"mock": "mocks/<name>.html"` (a path in the reel folder, in place of `path`). It is loaded under the product's own origin, so it can use the app's fonts, images and icons by their real URLs (`/assets/...`), and everything else works as for any shot: actions, camera, titles, the device frame and the deterministic clock.
+
+1. Only mock what the app really has. Find the screen in the source (the component that uses `expo-camera`, `react-native-maps`, `expo-notifications` and so on) and take its layout, copy, buttons and sample data from there. Never invent a feature, a number or a screen the source does not have.
+2. Start from the study snapshot of the closest real screen. The study saves `study/page-NN.html` next to each screenshot: the rendered page without scripts, with all its CSS inlined. Copy it to `mocks/<name>.html`, keep the header, tab bar and styles, and replace the content area with the native screen, reusing the snapshot's class names and colours so it matches the real shots.
+3. Stand in for what only the device can produce with something neutral: a dark gradient or a still the user gave you for a camera feed, a plain tiled map for a map view, a notification banner drawn in HTML. No real people, places or brand marks you were not given.
+4. To make the screen respond, add a small inline `<script>` (a tap on the shutter shows the result, a banner slides in). Timers and CSS animations run on the capture clock, so they stay deterministic. Give elements ids or `data-testid`s for actions to target.
+5. Keep mocks to the moments that need them. If most of the reel would be mocked, ask the user before going on.
+
+Mocked shots are labelled: the manifest records each one's `mock`, the review lists them under "Mocked screens" in `review/report.md` (and `mocked` in `report.json`), and their contact sheets say MOCKUP. When you report to the user, say which shots are mockups and that they show what the screen would look like, not footage of the app.
 
 ## setup.js
 

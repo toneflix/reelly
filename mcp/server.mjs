@@ -155,7 +155,7 @@ The guide below was written for a shell. Wherever it shows a command, call the t
 | \`python3 $S/compose.py [--preview]\` | reelly_compose (preview: true) |
 | \`python3 $S/review.py [--video ...]\` | reelly_review (returns report.md and the overview sheet) |
 | look at \`review/<item>.jpg\`, \`study/page-NN.png\` | reelly_view |
-| read \`report.md\`, \`score.json\`, \`manifest.json\` | reelly_read_file |
+| read \`report.md\`, \`score.json\`, \`manifest.json\`, \`study/page-NN.html\` | reelly_read_file |
 
 \`reel\` arguments are folders relative to ${REMOTE ? 'the server root' : ROOT} (for example \`reels/acme\`)${REMOTE ? '' : ', or absolute paths'}. Capture and compose take minutes: when a tool says a job is still running, call reelly_job with its id until it is done. Only one job runs per reel at a time.
 ${REMOTE ? `\nThis server runs remotely. The product URL must be reachable from the server's machine (localhost means the server's machine, not yours). Files you write and the finished reel live on that machine; tool results include download links when the server has a public URL.\n` : ''}
