@@ -442,6 +442,26 @@ async function captureMontage(browser, sb, base, item, entry, outDir, setupMod, 
   return { dir: path.relative(outDir, dir), slides };
 }
 
+/**
+ * A static copy of the rendered page: the live DOM without scripts, with every
+ * CSS rule the page has applied (including rules inserted at runtime) inlined.
+ * Starting point for mock screens, which keep the app's own markup and styles.
+ */
+function snapshotPage() {
+  const imports = [], rules = [];
+  for (const sheet of document.styleSheets) {
+    try { for (const r of sheet.cssRules) (r instanceof CSSImportRule ? imports : rules).push(r.cssText); }
+    catch { if (sheet.href) imports.push(`@import url("${sheet.href}");`); }
+  }
+  for (const el of document.querySelectorAll('input, textarea')) el.setAttribute('value', el.value);
+  const doc = document.documentElement.cloneNode(true);
+  doc.querySelectorAll('script, style, link[rel=stylesheet], link[rel=preload], link[rel=modulepreload], noscript').forEach(n => n.remove());
+  const style = document.createElement('style');
+  style.textContent = [...imports, ...rules].join('\n');
+  doc.querySelector('head').appendChild(style);
+  return '<!doctype html>\n' + doc.outerHTML;
+}
+
 async function study(target, outDir, max, device) {
   fs.mkdirSync(outDir, { recursive: true });
   const srv = await serve(/^https?:/.test(target) ? target : path.resolve(target));
@@ -465,6 +485,8 @@ async function study(target, outDir, max, device) {
       const i = pages.length;
       const shot = path.join(outDir, `page-${String(i).padStart(2, '0')}.png`);
       await page.screenshot({ path: shot });
+      const snapshot = path.join(outDir, `page-${String(i).padStart(2, '0')}.html`);
+      fs.writeFileSync(snapshot, await page.evaluate(snapshotPage));
       const info = await page.evaluate(() => {
         const vis = el => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
         const sel = el => el.id ? '#' + el.id : el.dataset.testid ? `[data-testid="${el.dataset.testid}"]` : el.tagName.toLowerCase() + (el.classList.length ? '.' + [...el.classList].join('.') : '');
@@ -480,7 +502,7 @@ async function study(target, outDir, max, device) {
       });
       for (const l of info.links) { try { const u = new URL(l); if (u.origin === origin && !seen.has(u.href)) queue.push(u.href); } catch {} }
       delete info.links;
-      pages.push({ url, screenshot: path.basename(shot), ...info });
+      pages.push({ url, screenshot: path.basename(shot), snapshot: path.basename(snapshot), ...info });
       console.log(`  studied ${url}`);
     } catch (e) { console.warn(`  could not study ${url}: ${e.message}`); }
   }
