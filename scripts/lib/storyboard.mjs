@@ -46,6 +46,13 @@ export function normalise(sb) {
     it.id ??= `${it.type}-${i}`;
     if (!/^[\w.-]+$/.test(it.id)) throw new Error(`Item id "${it.id}" must be letters, digits, - _ or .`);
   });
+  for (const it of sb.timeline) for (const s of [it, ...(it.type === 'montage' ? it.slides || [] : [])]) {
+    if (s.mock == null) continue;
+    const where = s === it ? `"${it.id}"` : `a slide of "${it.id}"`;
+    if (typeof s.mock !== 'string' || path.isAbsolute(s.mock) || s.mock.split(/[\\/]/).includes('..'))
+      throw new Error(`"mock" in ${where} must be a path inside the reel folder, such as "mocks/camera.html"`);
+    if (s.path != null) throw new Error(`${where} has both "mock" and "path"; a mock screen replaces the product page`);
+  }
   const ids = new Set();
   for (const it of sb.timeline) {
     if (ids.has(it.id)) throw new Error(`Duplicate item id "${it.id}"`);

@@ -8,7 +8,7 @@ A Claude Code plugin (and MCP server) that turns any product that runs in a brow
 /reel demo
 ```
 
-Mobile apps built with Expo or React Native are filmed through their web build (`npx expo export -p web` or `npx expo start --web`) at phone size, inside a generic device frame. Native-only features such as the camera, maps or push notifications do not run in a web build, so they cannot appear in the reel.
+Mobile apps built with Expo or React Native are filmed through their web build (`npx expo export -p web` or `npx expo start --web`) at phone size, inside a generic device frame. Native-only features such as the camera, maps or push notifications do not run in a web build, so the agent rebuilds those screens as HTML mockups from the app's source and its real screens, and the review report labels every mocked shot.
 
 It uses only the Claude Code session it runs in (or the AI host that drives its MCP server). There is no API key, no account and no cloud service: Claude does the judgment (studying the product, writing the storyboard and copy, reviewing the result) and local scripts do the machinery (capture, titles, score, compose).
 

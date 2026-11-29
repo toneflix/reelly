@@ -12,6 +12,8 @@ review/report.md + report.json with:
   - near-empty frames (little detail inside the camera crop)
   - text cut off by the camera crop, and text too small at the final zoom
     (from the text boxes capture.mjs recorded)
+Shots and montage slides filmed from mock screens are listed under "Mocked
+screens", so nobody mistakes them for footage of the running product.
 It cannot judge taste or hear audio; the report says so.
 """
 from __future__ import annotations
@@ -216,6 +218,19 @@ def main(argv):
                 if biggest < 24 or small / area > 0.5:
                     issues.append({"kind": "small-text", "item": it["id"], "msg": f"'{it['id']}' {where}: text is small on screen (largest {biggest:.0f}px, {100 * small / area:.0f}% of text under {MIN_TEXT_PX}px); zoom in"})
 
+    shot_mocks = {it["id"]: it["capture"]["mock"] for it in items if (it.get("capture") or {}).get("mock")}
+    mocked = []
+    for it in items:
+        cap = it.get("capture") or {}
+        span = f"{it['start'] / fps:.2f}s - {(it['start'] + it['frames']) / fps:.2f}s"
+        if cap.get("mock"):
+            mocked.append({"item": it["id"], "mock": cap["mock"], "msg": f"shot '{it['id']}' ({span}) is a mockup of a native-only screen, from {cap['mock']}"})
+        for sl in cap.get("slides") or []:
+            src = sl.get("mock") or (shot_mocks.get(sl["from"]) if sl.get("from") else None)
+            if src:
+                mocked.append({"item": it["id"], "slide": sl["k"], "mock": src, "msg": f"'{it['id']}' slide {sl['k']} is a mockup of a native-only screen, from {src}"})
+    mocked_ids = {m["item"] for m in mocked}
+
     ov = sorted(f for f in np.linspace(0, total - 1, 48).astype(int))
     sheet([thumbs[f] for f in ov if f in thumbs], [f"{f / fps:5.2f}s  {owner(f)['id']}" for f in ov if f in thumbs], 6,
           out / "overview.jpg", f"{sb.get('name', 'reel')}: {total / fps:.1f}s, {len(items)} items, sampled every {total / 48 / fps:.2f}s")
@@ -229,18 +244,22 @@ def main(argv):
             labels.append(lab)
         cols = 8 if it["type"] == "montage" else (6 if it["type"] == "shot" else 4)
         sheet([thumbs[f] for f in fr], labels, cols, out / f"{it['id']}.jpg",
-              f"{it['type']} '{it['id']}'  section {it.get('section')}  {it['frames'] / fps:.2f}s  ({it['start'] / fps:.2f}s - {(it['start'] + it['frames']) / fps:.2f}s)")
+              f"{it['type']} '{it['id']}'{'  MOCKUP' if it['id'] in mocked_ids else ''}  section {it.get('section')}  {it['frames'] / fps:.2f}s  ({it['start'] / fps:.2f}s - {(it['start'] + it['frames']) / fps:.2f}s)")
 
     not_checked = [
         "Audio: the score cannot be heard here. score.json lists every placed sound and its time; check that they line up with cuts in the sheets.",
         "Taste: whether copy, pacing and framing feel right needs a human eye on the MP4.",
         "Motion between sampled frames is only checked through frame-difference metrics.",
     ]
-    report = {"frames": n, "seconds": n / fps, "issues": issues, "notChecked": not_checked,
+    report = {"frames": n, "seconds": n / fps, "issues": issues, "mocked": mocked, "notChecked": not_checked,
               "sheets": ["overview.jpg"] + [f"{it['id']}.jpg" for it in items]}
     (out / "report.json").write_text(json.dumps(report, indent=1))
     lines = [f"# Review of {sb.get('name', 'reel')}", "", f"{n} frames, {n / fps:.1f}s. Sheets: " + ", ".join(report["sheets"]), ""]
     lines += ["## Issues", ""] + ([f"- **{i['kind']}**: {i['msg']}" for i in issues] or ["- none found"]) + [""]
+    if mocked:
+        lines += ["## Mocked screens", "",
+                  "These are HTML mockups of native-only screens, rebuilt from the app's source and screenshots. They are not footage of the running app.", ""]
+        lines += [f"- {m['msg']}" for m in mocked] + [""]
     lines += ["## Not checked", ""] + [f"- {s}" for s in not_checked]
     (out / "report.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
