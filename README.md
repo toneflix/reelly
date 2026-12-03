@@ -75,14 +75,14 @@ The engine is generic: nothing in it knows about any one product, and nothing in
 
 ## Try it without an agent
 
-The demo product and its storyboard are in `examples/`. From a clone, after `npm install`:
+The demo product and its storyboard are in `examples/`. From a clone, after `pnpm install`:
 
 ```
-npx reelly capture examples/lumen
-npx reelly titles examples/lumen
-npx reelly score examples/lumen
-npx reelly compose examples/lumen
-npx reelly review examples/lumen
+node bin/reelly.mjs capture examples/lumen
+node bin/reelly.mjs titles examples/lumen
+node bin/reelly.mjs score examples/lumen
+node bin/reelly.mjs compose examples/lumen
+node bin/reelly.mjs review examples/lumen
 open examples/lumen/reel.mp4
 ```
 

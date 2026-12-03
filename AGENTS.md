@@ -10,7 +10,7 @@ reelly turns a product that runs in a browser into a cinematic product reel: a 1
 
 The full procedure is in [`plugin/skills/product-reel/SKILL.md`](plugin/skills/product-reel/SKILL.md). Read it before you start and follow it from start to finish: doctor, study, storyboard, capture, titles, score, compose, review and fix.
 
-The skill runs the published package as `$R` (`npx -y reelly@<version>`). In this repository, after `npm install`, use `R="npx reelly"` so the working copy runs instead:
+The skill runs the published package as `$R` (`npx -y reelly@<version>`). In this repository, after `pnpm install`, use `R="node bin/reelly.mjs"` so the working copy runs instead:
 
 ```
 $R doctor
@@ -31,7 +31,7 @@ If you are connected to the reelly MCP server (`reelly mcp`), use its tools inst
 
 - Keep the scripts generic. Nothing in `bin/`, `scripts/` or `mcp/` may know about one product; product specifics belong in a reel's `storyboard.json` or `setup.js`.
 - Never add a call to an AI API or anything that needs an API key or account.
-- `mcp/server.mjs` has no npm dependencies, so it starts before `npm install`. Keep it that way.
+- `mcp/server.mjs` has no npm dependencies, so it starts before `pnpm install`. Keep it that way.
 - The skill (`plugin/skills/product-reel/SKILL.md`) is the single source of the procedure. The MCP server serves it through `reelly_guide`; do not copy it elsewhere.
 - `plugin/` is what the plugin directory receives, so it holds only Markdown, JSON and the icon. Code goes in the package.
 - A release bumps the version in `package.json`, `plugin/.claude-plugin/plugin.json` and every `reelly@<version>` in the docs and skill together; see [`docs/releasing.md`](docs/releasing.md).
