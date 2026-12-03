@@ -1,24 +1,30 @@
 ---
 name: product-reel
-description: Make a cinematic product reel (1080p30 MP4 with an original synthesised score) of any product that runs in a browser, by studying it, writing a beat-grid storyboard, and driving deterministic capture, compose and score scripts. Use for /reel, or when asked for a product video, trailer, teaser or demo reel of a web app or site.
+description: Make a cinematic product reel (1080p30 MP4 with an original synthesised score) of any product that runs in a browser, by studying it, writing a beat-grid storyboard, and driving the deterministic reelly engine (capture, compose and score). Use for /reel, or when asked for a product video, trailer, teaser or demo reel of a web app or site.
 ---
 
 # Product reel
 
-You make the judgment calls (what the product is, what to show, the words, the pacing). The scripts in `${CLAUDE_PLUGIN_ROOT}/scripts` do the machinery and never call an AI API. Keep all product-specific knowledge in the storyboard and an optional `setup.js`; never edit the scripts for one product.
+You make the judgment calls (what the product is, what to show, the words, the pacing). The `reelly` engine does the machinery (filming, titles, score, cut and review) and never calls an AI API. Keep all product-specific knowledge in the storyboard and an optional `setup.js`; never change the engine for one product.
 
-`S=${CLAUDE_PLUGIN_ROOT}/scripts` below. If the variable is not expanded, the plugin root is two directories above this file.
+The engine is the [`reelly` npm package](https://www.npmjs.com/package/reelly), at the version that matches this plugin. Below, `$R` stands for:
+
+```
+npx -y reelly@0.3.0
+```
+
+The first `npx` run downloads the package, so tell the user that before you start.
 
 ## 0. Check the machine
 
-Run `$S/doctor`. If something is missing, show the user the fix it prints and stop until it passes.
+Run `$R doctor`. If something is missing, show the user the fix it prints and stop until it passes. Where a fix says `reelly <command>`, run it as `$R <command>`.
 
 ## 1. Study the product
 
-Pick a short name (lowercase, no spaces) and make `reels/<name>/` in the user's project. For `demo`, copy `${CLAUDE_PLUGIN_ROOT}/examples/lumen/storyboard.json` there, set its `url` to the absolute path of `${CLAUDE_PLUGIN_ROOT}/examples/demo`, and skip to step 3.
+Pick a short name (lowercase, no spaces) and make `reels/<name>/` in the user's project. For `demo`, run `$R demo reels/<name>`, which writes the Lumen example storyboard pointed at the demo product that ships with the engine, and skip to step 3.
 
 ```
-node $S/capture.mjs study <url-or-path> reels/<name>/study --max 12
+$R study <url-or-path> reels/<name>/study --max 12
 ```
 
 This crawls same-origin links, saves a screenshot and a static HTML snapshot per page and `study.json` (headings, buttons with selectors, inputs, visible text, README/docs next to a local product). Look at every screenshot. Also read the project's README, docs and routes if the product is in this repo. Work out:
@@ -133,8 +139,8 @@ Item ids must be unique (letters, digits, `-`, `_`, `.`). Shots are the only ite
 ## 3. Capture
 
 ```
-node $S/capture.mjs reels/<name>                    # all shots and montages
-node $S/capture.mjs reels/<name> --only editor,rush # re-capture just these
+$R capture reels/<name>                    # all shots and montages
+$R capture reels/<name> --only editor,rush # re-capture just these
 ```
 
 It drives Chromium frame by frame at the storyboard viewport (1920x1080 at deviceScaleFactor 1.5 by default), writing `frames/<id>/NNNNN.jpg` and `manifest.json` (layout, interaction frames, cursor track, resolved camera keyframes, text boxes for the review). Time is deterministic: the page clock is installed before load, paused after load and advanced exactly one frame per screenshot; CSS animations, transitions and videos are paused and stepped from the same clock. The pointer is drawn as a cursor with a click ripple. Expect about 6 to 8 captured frames per second.
@@ -144,16 +150,16 @@ If a selector is missing or the product throws errors, fix the storyboard (or `s
 ## 4. Titles, score, compose
 
 ```
-node $S/titles.mjs reels/<name>       # transparent PNGs with real web fonts
-python3 $S/music.py reels/<name>      # score.wav + score.json (every placed sound with its time)
-python3 $S/compose.py reels/<name> --preview   # half size, fast: use while iterating
-python3 $S/compose.py reels/<name>             # final reel.mp4 + poster.jpg
+$R titles reels/<name>                 # transparent PNGs with real web fonts
+$R score reels/<name>                  # score.wav + score.json (every placed sound with its time)
+$R compose reels/<name> --preview      # half size, fast: use while iterating
+$R compose reels/<name>                # final reel.mp4 + poster.jpg
 ```
 
 For the user's own track (`/reel ... --music song.mp3` or "use this song"):
 
 ```
-python3 $S/music.py analyze song.mp3 reels/<name>
+$R score analyze song.mp3 reels/<name>
 ```
 
 This detects tempo and downbeat and rewrites `bpm` and `music` in the storyboard. Then re-capture everything (actions are timed in beats) and continue. The edit then cuts on the song's beats; `music.sfx` (default true) still adds clicks, whooshes and slide ticks under it.
@@ -161,7 +167,7 @@ This detects tempo and downbeat and rewrites `bpm` and `music` in the storyboard
 ## 5. Review and fix
 
 ```
-python3 $S/review.py reels/<name>            # add --video reels/<name>/reel.preview.mp4 when reviewing a preview
+$R review reels/<name>            # add --video reels/<name>/reel.preview.mp4 when reviewing a preview
 ```
 
 Read `review/report.md`, then look at `review/overview.jpg` and every `review/<item>.jpg`. Check, and fix what you find:
@@ -187,7 +193,7 @@ A mobile app is filmed through its web build, inside a phone frame. Signs that t
 
 1. Make sure it builds for web. Expo needs `react-dom`, `react-native-web` and `@expo/metro-runtime`; if they are missing, ask the user before running `npx expo install react-dom react-native-web @expo/metro-runtime` in their project.
 2. Get a URL. Prefer a static export, which is deterministic and needs no server: `npx expo export -p web` writes `dist/`, and `url` can point at that folder (client-side routes fall back to `index.html`; Expo Router's static pages are served as `<route>.html`). Otherwise run `npx expo start --web` in the background and use its URL (usually `http://localhost:8081`).
-3. Study at phone size: `node $S/capture.mjs study <url-or-dist> reels/<name>/study --max 12 --device phone`.
+3. Study at phone size: `$R study <url-or-dist> reels/<name>/study --max 12 --device phone`.
 4. In the storyboard set `"device": "phone"` (or `"tablet"`). The viewport becomes 390x844 (tablet 820x1180) with touch and a mobile user agent, captured at 3x (tablet 2x). Compose places the screen in a generic device frame with a status bar on the theme background; the camera moves the whole stage, so zoom 1 shows the full phone and 2 to 2.4 fills the frame with part of the screen. `"align": "left"` or `"right"` moves the phone off centre to leave room for titles.
 5. Clicks are taps: a fingertip dot appears only while pressed, so there is no pointer to watch travel. Leave about a beat between taps. Scroll the app's own scroll view with `"in"` (for example `"in": "#feed"`), since React Native screens rarely scroll the page.
 6. React Native Web turns `testID` into `data-testid` and `nativeID` into `id`, so target `[data-testid="add"]` or `#new-habit`. The study lists them.
@@ -208,7 +214,7 @@ Mocked shots are labelled: the manifest records each one's `mock`, the review li
 
 ## setup.js
 
-Optional ES module next to the storyboard, for product-specific setup the scripts must not contain:
+Optional ES module next to the storyboard, for product-specific setup the engine must not contain:
 
 ```js
 export async function beforeEach({ context, page, baseURL, item }) {
