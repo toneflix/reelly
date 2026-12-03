@@ -1,0 +1,49 @@
+name: Publish to npm
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The plugin pins the engine with reelly@<version>, so every pin must match the package.
+      - name: Check versions
+        run: |
+          v=$(node -p "require('./package.json').version")
+          p=$(node -p "require('./plugin/.claude-plugin/plugin.json').version")
+          [ "$p" = "$v" ] || { echo "plugin.json is $p, package.json is $v"; exit 1; }
+          if [ "${{ github.event_name }}" = release ]; then
+            t="${{ github.event.release.tag_name }}"
+            [ "${t#v}" = "$v" ] || { echo "tag $t does not match package.json $v"; exit 1; }
+          fi
+          stale=$(git grep -nE 'reelly@[0-9]+\.[0-9]+\.[0-9]+' | grep -v "reelly@$v" || true)
+          [ -z "$stale" ] || { echo "pins that are not reelly@$v:"; echo "$stale"; exit 1; }
+
+      - name: Smoke test
+        run: |
+          node --check mcp/server.mjs
+          node bin/reelly.mjs --version
+          pnpm pack --dry-run
+
+      - run: pnpm publish --access public --provenance --no-git-checks
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

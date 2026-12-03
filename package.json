@@ -1,0 +1,40 @@
+{
+  "name": "reelly",
+  "version": "0.3.0",
+  "description": "Turn any product that runs in a browser into a cinematic product reel (MP4 with an original score). The engine behind the reelly Claude Code plugin and MCP server.",
+  "keywords": [
+    "video",
+    "product-reel",
+    "playwright",
+    "marketing",
+    "trailer",
+    "mcp"
+  ],
+  "homepage": "https://github.com/toneflix/reelly",
+  "bugs": "https://github.com/toneflix/reelly/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/toneflix/reelly.git"
+  },
+  "license": "MIT",
+  "author": "toneflix",
+  "type": "module",
+  "bin": {
+    "reelly": "bin/reelly.mjs"
+  },
+  "files": [
+    "bin/",
+    "scripts/",
+    "mcp/",
+    "examples/demo/",
+    "examples/lumen/storyboard.json",
+    "plugin/skills/"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "playwright": "^1.50.0"
+  },
+  "packageManager": "pnpm@12.26.0"
+}

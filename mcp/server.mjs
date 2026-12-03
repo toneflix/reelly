@@ -12,11 +12,12 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { initDemo } from '../scripts/lib/demo.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const PLUGIN = path.resolve(HERE, '..');
-const S = path.join(PLUGIN, 'scripts');
-const VERSION = JSON.parse(fs.readFileSync(path.join(PLUGIN, '.claude-plugin', 'plugin.json'), 'utf8')).version;
+const PKG = path.resolve(HERE, '..');
+const S = path.join(PKG, 'scripts');
+const VERSION = JSON.parse(fs.readFileSync(path.join(PKG, 'package.json'), 'utf8')).version;
 const PY = process.env.REELLY_PYTHON || 'python3';
 
 const argv = process.argv.slice(2);
@@ -133,27 +134,26 @@ function outputs(dir) {
 }
 
 function guide() {
-  const skill = fs.readFileSync(path.join(PLUGIN, 'skills', 'product-reel', 'SKILL.md'), 'utf8')
-    .replace(/^---[\s\S]*?---\n/, '')
-    .replaceAll('${CLAUDE_PLUGIN_ROOT}', PLUGIN);
+  const skill = fs.readFileSync(path.join(PKG, 'plugin', 'skills', 'product-reel', 'SKILL.md'), 'utf8')
+    .replace(/^---[\s\S]*?---\n/, '');
   return `# Using reelly through MCP
 
 You are the director: you study the product, write the storyboard and the copy, and judge the result. The reelly tools are the crew: they film, score and cut, deterministically, and never call an AI.
 
-The guide below was written for a shell. Wherever it shows a command, call the tool instead:
+The guide below was written for a shell, where \`$R\` runs the reelly CLI. Wherever it shows a command, call the tool instead:
 
 | Guide says | Call |
 | --- | --- |
-| \`$S/doctor\` | reelly_doctor |
-| make \`reels/<name>/\` (or the \`demo\` steps) | reelly_init (demo: true copies the example storyboard and skips to capture) |
-| \`node $S/capture.mjs study <url> reels/<name>/study\` | reelly_study (returns study.json and the screenshots) |
+| \`$R doctor\` | reelly_doctor |
+| make \`reels/<name>/\`, or \`$R demo reels/<name>\` | reelly_init (demo: true copies the example storyboard and skips to capture) |
+| \`$R study <url> reels/<name>/study\` | reelly_study (returns study.json and the screenshots) |
 | write \`storyboard.json\` / \`setup.js\` | reelly_write_file (or your own file tools, if you have them) |
-| \`node $S/capture.mjs reels/<name> [--only a,b]\` | reelly_capture (only: ["a","b"]) |
-| \`node $S/titles.mjs\` | reelly_titles |
-| \`python3 $S/music.py reels/<name>\` | reelly_score |
-| \`python3 $S/music.py analyze song.mp3 reels/<name>\` | reelly_score with track |
-| \`python3 $S/compose.py [--preview]\` | reelly_compose (preview: true) |
-| \`python3 $S/review.py [--video ...]\` | reelly_review (returns report.md and the overview sheet) |
+| \`$R capture reels/<name> [--only a,b]\` | reelly_capture (only: ["a","b"]) |
+| \`$R titles\` | reelly_titles |
+| \`$R score reels/<name>\` | reelly_score |
+| \`$R score analyze song.mp3 reels/<name>\` | reelly_score with track |
+| \`$R compose [--preview]\` | reelly_compose (preview: true) |
+| \`$R review [--video ...]\` | reelly_review (returns report.md and the overview sheet) |
 | look at \`review/<item>.jpg\`, \`study/page-NN.png\` | reelly_view |
 | read \`report.md\`, \`score.json\`, \`manifest.json\`, \`study/page-NN.html\` | reelly_read_file |
 
@@ -200,10 +200,7 @@ const TOOLS = [
       fs.mkdirSync(dir, { recursive: true });
       let note = `Created ${shown(dir)}. Next: reelly_study, then write storyboard.json with reelly_write_file.`;
       if (demo) {
-        const sb = JSON.parse(fs.readFileSync(path.join(PLUGIN, 'examples', 'lumen', 'storyboard.json'), 'utf8'));
-        sb.name = name;
-        sb.url = path.join(PLUGIN, 'examples', 'demo');
-        fs.writeFileSync(path.join(dir, 'storyboard.json'), JSON.stringify(sb, null, 2) + '\n');
+        initDemo(dir, name);
         note = `Created ${shown(dir)} with the Lumen demo storyboard. Next: reelly_capture, reelly_titles, reelly_score, reelly_compose, reelly_review.`;
       }
       return [text(note + `\n\nreel: "${REMOTE ? path.relative(ROOT, dir) : dir}"`)];

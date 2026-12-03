@@ -4,25 +4,24 @@ reelly works in three ways:
 
 | Where | How it plugs in | Who does the judgment |
 | --- | --- | --- |
-| Claude Code (terminal, desktop app, IDE, on the web) | Plugin: the `/reel` command and the `product-reel` skill | Claude |
-| Any MCP host that runs local servers: Codex, Claude Desktop, Cursor, Claude Code | MCP server over stdio (`mcp/server.mjs`) | The host's model |
+| Claude Code (terminal, desktop app, IDE, on the web) | Plugin: the `/reel` command and the `product-reel` skill, which run the `reelly` npm package | Claude |
+| Any MCP host that runs local servers: Codex, Claude Desktop, Cursor, Claude Code | MCP server over stdio (`reelly mcp`) | The host's model |
 | ChatGPT | The same MCP server over HTTPS, reachable from the internet | ChatGPT |
 
 In every case the work runs on one machine that has the requirements below, and nothing calls an AI API.
 
 ## Requirements (every option)
 
-Node 22+, Python 3.11+ with numpy, scipy and Pillow, ffmpeg with libx264 and aac, and Playwright with Chromium. From the plugin or clone folder:
+Every option needs these on the machine that makes the reel:
 
-```
-cd scripts
-npm install
-npx playwright install chromium
-python3 -m pip install -r requirements.txt
-./doctor
-```
+- [Node 22 or newer](https://nodejs.org/en/download)
+- [Python 3.11 or newer](https://www.python.org/downloads/) with numpy, scipy and Pillow, installed with [pip from `scripts/requirements.txt`](https://pip.pypa.io/en/stable/user_guide/#requirements-files)
+- [ffmpeg](https://ffmpeg.org/download.html) with libx264 and aac
+- Chromium for Playwright: `reelly browser` downloads it (see Playwright's [browser install guide](https://playwright.dev/docs/browsers#install-browsers))
 
-`scripts/doctor` prints the fix for anything missing. If the Playwright Chromium download is blocked but the machine already has Chrome or Chromium, set `REELLY_CHROMIUM` to that binary; reelly also tries a preinstalled Chromium on its own when the matching Playwright build is missing.
+The engine itself is the [`reelly` npm package](https://www.npmjs.com/package/reelly). `npx -y reelly@0.3.0 <command>` fetches and runs it, so nothing else needs installing; the plugin and the MCP configs below use that form. Run `npx -y reelly@0.3.0 doctor` to check every requirement; it prints the fix for anything missing, including the exact pip command.
+
+If the Playwright Chromium download is blocked but the machine already has Chrome or Chromium, set `REELLY_CHROMIUM` to that binary; reelly also tries a preinstalled Chromium on its own when the matching Playwright build is missing.
 
 ## Claude Code on your computer
 
@@ -39,9 +38,9 @@ That needs Claude Code 2.1.275 or later. On older versions, add the marketplace 
 /plugin install reelly@reelly
 ```
 
-From your shell, the same is `claude plugin install reelly --marketplace toneflix/reelly`. Then run `/reel demo`. The first run starts with `doctor`; if something is missing, Claude shows the fix and can run the install commands in the plugin's `scripts` folder for you.
+From your shell, the same is `claude plugin install reelly --marketplace toneflix/reelly`. Then run `/reel demo`. The first run starts with `doctor`; if something is missing, Claude shows the fix and can run it for you.
 
-To try a local clone without installing: `claude --plugin-dir ./reelly`.
+To try a local clone without installing: `claude --plugin-dir ./reelly/plugin`.
 
 ### For a whole team, through the repository
 
@@ -63,13 +62,13 @@ Claude Code registers the marketplace once a contributor trusts the folder. Each
 Cloud sessions start from a fresh clone on an Anthropic-hosted machine, so plugins installed on your computer don't carry over, and a cloud session ignores the marketplaces a repository lists in `.claude/settings.json`. Use one of these:
 
 1. **Add it to your claude.ai account (recommended).** Go to [claude.ai/customize/plugins](https://claude.ai/customize/plugins), add the marketplace `toneflix/reelly` and turn on `reelly`, then start a new session. Plugins you turn on there are synced into every cloud session.
-2. **Ship it in the repository.** Copy this repository into the product repository at `.claude/skills/reelly/` (it already has `.claude-plugin/plugin.json`, so Claude Code loads it as a skills-directory plugin from the clone). This is the way to give it to everyone who opens a cloud session on that repository, at the cost of vendoring the files.
+2. **Ship it in the repository.** Copy this repository's `plugin/` folder into the product repository at `.claude/skills/reelly/` (it has its own `.claude-plugin/plugin.json`, so Claude Code loads it as a skills-directory plugin from the clone). This is the way to give it to everyone who opens a cloud session on that repository, at the cost of vendoring the files.
 
-Then make sure the cloud environment can run the scripts:
+Then make sure the cloud environment can run the engine:
 
-- **ffmpeg and the Python packages**: put them in the environment's setup script, for example `apt-get install -y ffmpeg && python3 -m pip install numpy scipy pillow`.
-- **Node packages**: Claude runs `npm install` in the plugin's `scripts` folder when `doctor` asks for it. The environment's network access must allow the npm registry and PyPI.
-- **Chromium**: Anthropic's cloud images ship a Chromium, and reelly falls back to it when the Playwright build it expects is not downloaded, so `npx playwright install chromium` is usually not needed.
+- **ffmpeg and the Python packages**: install ffmpeg, numpy, scipy and Pillow from the environment's setup script.
+- **The engine**: the skill fetches it with `npx`, so the environment's network access must allow the npm registry (and PyPI, if the setup script installs the Python packages).
+- **Chromium**: Anthropic's cloud images ship a Chromium, and reelly falls back to it when the Playwright build it expects is not downloaded, so Playwright's own browser download is usually not needed.
 
 A product on `localhost` must run inside the cloud session too (start its dev server there), and the finished `reel.mp4` is in the session's clone: commit it, or download it from the session.
 
@@ -77,18 +76,18 @@ A product on `localhost` must run inside the cloud session too (start its dev se
 
 Codex runs local MCP servers, so it gets reelly through the MCP server.
 
+Set up the [requirements](#requirements-every-option) until `npx -y reelly@0.3.0 doctor` passes, then register the server:
+
 ```
-git clone https://github.com/toneflix/reelly ~/reelly
-cd ~/reelly/scripts && npm install && npx playwright install chromium && python3 -m pip install -r requirements.txt && ./doctor
-codex mcp add reelly -- node ~/reelly/mcp/server.mjs
+codex mcp add reelly -- npx -y reelly@0.3.0 mcp
 ```
 
 Or add it to `~/.codex/config.toml` (or a trusted project's `.codex/config.toml`) yourself:
 
 ```toml
 [mcp_servers.reelly]
-command = "node"
-args = ["/Users/you/reelly/mcp/server.mjs"]
+command = "npx"
+args = ["-y", "reelly@0.3.0", "mcp"]
 tool_timeout_sec = 120
 ```
 
@@ -96,7 +95,7 @@ Then ask Codex, in your product's folder: "Make a product reel of http://localho
 
 Reels are made under `reels/` in the folder the server starts in. Pass `--root /path/to/project` in `args` to pin it, or have Codex give `reelly_init` an absolute `folder`.
 
-Working inside a clone of this repository, Codex also reads [`AGENTS.md`](../AGENTS.md), which tells it to follow the skill with the scripts directly, no MCP needed.
+Working inside a clone of this repository, Codex also reads [`AGENTS.md`](../AGENTS.md), which tells it to follow the skill with the CLI directly, no MCP needed.
 
 ## Claude Desktop, Cursor and other MCP hosts
 
@@ -106,14 +105,14 @@ Any host that launches stdio servers takes the same command. In Claude Desktop's
 {
   "mcpServers": {
     "reelly": {
-      "command": "node",
-      "args": ["/Users/you/reelly/mcp/server.mjs", "--root", "/Users/you/reels-home"]
+      "command": "npx",
+      "args": ["-y", "reelly@0.3.0", "mcp", "--root", "/Users/you/reels-home"]
     }
   }
 }
 ```
 
-In Claude Code you can also skip the plugin and use the server: `claude mcp add reelly -- node /path/to/reelly/mcp/server.mjs`. The plugin is the better fit there, because Claude Code already has a shell and file tools.
+In Claude Code you can also skip the plugin and use the server: `claude mcp add reelly -- npx -y reelly@0.3.0 mcp`. The plugin is the better fit there, because Claude Code already has a shell and file tools.
 
 The server also offers a `make_reel` prompt (product, notes) for hosts that show MCP prompts.
 
@@ -122,11 +121,11 @@ The server also offers a `make_reel` prompt (product, notes) for hosts that show
 ChatGPT can only use MCP servers it reaches over the internet (SSE or streaming HTTP). It cannot start a program on your computer. So using reelly from ChatGPT means you run the server on a machine you control and give ChatGPT a public HTTPS address for it:
 
 ```
-node mcp/server.mjs --http 8765 --root ~/reels-home --public-url https://<your-tunnel-host>
+npx -y reelly@0.3.0 mcp --http 8765 --root ~/reels-home --public-url https://<your-tunnel-host>
 cloudflared tunnel --url http://127.0.0.1:8765      # or: ngrok http 8765
 ```
 
-The server prints its MCP URL, `https://<your-tunnel-host>/mcp/<token>`. In ChatGPT on the web, add it as a custom MCP server (Settings, then Plugins or Connectors depending on your plan; see OpenAI's [Add custom MCP server](https://developers.openai.com/api/docs/guides/custom-mcp-server) guide) with **No authentication**: the random token in the URL is the secret. Pass `--token` to choose one, or `REELLY_TOKEN`.
+The server prints its MCP URL, `https://<your-tunnel-host>/mcp/<token>`. In ChatGPT on the web, add it as a custom MCP server (Settings, then Plugins or Connectors depending on your plan; see OpenAI's [Add custom MCP server](https://developers.openai.com/api/docs/guides/custom-mcp-server) guide) with **No authentication**: the random token in the URL is the secret. Pass `--token YOUR_TOKEN` to choose one.
 
 What to expect:
 

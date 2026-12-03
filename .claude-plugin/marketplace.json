@@ -1,11 +1,15 @@
 {
   "name": "reelly",
-  "description": "reelly: turn any product that runs in a browser into a cinematic product reel.",
-  "owner": { "name": "toneflix", "url": "https://github.com/toneflix" },
+  "owner": {
+    "name": "toneflix"
+  },
+  "metadata": {
+    "description": "reelly: turn any product that runs in a browser into a cinematic product reel."
+  },
   "plugins": [
     {
       "name": "reelly",
-      "source": "./",
+      "source": "./plugin",
       "description": "Turn any product that runs in a browser into a cinematic product reel (MP4 with an original score).",
       "category": "productivity",
       "homepage": "https://github.com/toneflix/reelly"
