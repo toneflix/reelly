@@ -104,6 +104,7 @@ mcp/server.mjs                 MCP server (stdio, or HTTP for ChatGPT) over the 
 AGENTS.md                      instructions for Codex and other agents in this repository
 docs/install.md                install for Claude Code, cloud, Codex, ChatGPT and other MCP hosts
 docs/releasing.md              publishing a new version of the package and the plugin
+.github/workflows/publish.yml  publishes the package to npm when a GitHub release is published
 scripts/capture.mjs            study crawl + deterministic frame capture
 scripts/titles.mjs             HTML titles -> transparent PNG
 scripts/music.py               score synthesis, user-track beat detection
