@@ -5,6 +5,9 @@
   "author": { "name": "toneflix" },
   "homepage": "https://github.com/toneflix/reelly",
   "repository": "https://github.com/toneflix/reelly",
+  "documentationUrl": "https://github.com/toneflix/reelly/blob/main/docs/install.md",
+  "supportUrl": "https://github.com/toneflix/reelly/issues",
+  "privacyPolicyUrl": "https://github.com/toneflix/reelly/blob/main/PRIVACY.md",
   "license": "MIT",
   "keywords": ["video", "product-reel", "playwright", "marketing", "trailer"]
 }
