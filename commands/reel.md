@@ -1,7 +1,7 @@
 ---
 description: Turn a product that runs in a browser into a cinematic product reel (MP4 with an original score)
 argument-hint: <url or local path | demo> [notes, e.g. "60s, suspenseful, show the editor and sharing"]
-allowed-tools: Bash, Read, Write, Edit, Glob, Grep
+allowed-tools: Read, Grep, Glob, LS
 ---
 
 Make a product reel with the `product-reel` skill.
