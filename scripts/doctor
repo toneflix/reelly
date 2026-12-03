@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # reelly doctor: checks everything the scripts need. Exit code 0 means ready.
-#   scripts/doctor
+#   reelly doctor
 set -u
 DIR="$(cd "$(dirname "$0")" && pwd)"
 PY="${REELLY_PYTHON:-python3}"
@@ -42,9 +42,9 @@ if command -v node >/dev/null 2>&1; then
       const r = require('node:module').createRequire(process.cwd() + '/capture.mjs');
       import('./lib/browser.mjs').then(m => m.launchChromium(r('playwright').chromium)).then(b => b.close()).then(() => process.exit(0), () => process.exit(1));" >/dev/null 2>&1); then
       ok "Playwright Chromium launches"
-    else bad "Playwright Chromium" "cd \"$DIR\" && npx playwright install chromium   (or set REELLY_CHROMIUM to a Chrome/Chromium binary)"; fi
-  else bad "Playwright" "cd \"$DIR\" && npm install && npx playwright install chromium"; fi
+    else bad "Playwright Chromium" "reelly browser   (or set REELLY_CHROMIUM to a Chrome/Chromium binary)"; fi
+  else bad "Playwright" "cd \"$DIR/..\" && npm install, then reelly browser"; fi
 fi
 
-if [ $fail -eq 0 ]; then echo "ready."; else echo "fix the items above, then run scripts/doctor again."; fi
+if [ $fail -eq 0 ]; then echo "ready."; else echo "fix the items above, then run reelly doctor again."; fi
 exit $fail
