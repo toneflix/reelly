@@ -34,5 +34,5 @@ If you are connected to the reelly MCP server (`reelly mcp`), use its tools inst
 - `mcp/server.mjs` has no npm dependencies, so it starts before `pnpm install`. Keep it that way.
 - The skill (`plugin/skills/product-reel/SKILL.md`) is the single source of the procedure. The MCP server serves it through `reelly_guide`; do not copy it elsewhere.
 - `plugin/` is what the plugin directory receives, so it holds only Markdown, JSON and the icon. Code goes in the package.
-- A release bumps the version in `package.json`, `plugin/.claude-plugin/plugin.json` and every `reelly@<version>` in the docs and skill together; see [`docs/releasing.md`](docs/releasing.md).
+- Don't bump versions by hand. Publishing a GitHub release sets the version in `package.json`, `plugin/.claude-plugin/plugin.json` and every `reelly@<version>` pin; see [`docs/releasing.md`](docs/releasing.md).
 - Check a change by running the demo end to end (`README.md`, "Try it without an agent").
