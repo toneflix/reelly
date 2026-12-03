@@ -27,4 +27,15 @@ In Claude Code 2.1.275 or later:
 
 Each reel starts with the engine's `doctor` check, which prints the fix for anything missing.
 
+## Data and network access
+
+Everything stays on your machine: screenshots, frames and the finished reel are written under `reels/<name>/` in your project, and nothing is sent to toneflix. reelly makes these requests:
+
+- the npm registry, when `npx` downloads the `reelly` package
+- Playwright's download servers, if you ask it to fetch Chromium
+- Google Fonts, when titles use a web font (the request names the font)
+- the product you film, and whatever that product loads
+
+See the [privacy policy](https://github.com/toneflix/reelly/blob/main/PRIVACY.md).
+
 Source, other AI hosts and full docs: [github.com/toneflix/reelly](https://github.com/toneflix/reelly). MIT licensed.
