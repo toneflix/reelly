@@ -12,17 +12,16 @@ In every case the work runs on one machine that has the requirements below, and 
 
 ## Requirements (every option)
 
-Node 22+, Python 3.11+ with numpy, scipy and Pillow, ffmpeg with libx264 and aac, and Playwright with Chromium. From the plugin or clone folder:
+Every option needs these on the machine that makes the reel:
 
-```
-cd scripts
-npm install
-npx playwright install chromium
-python3 -m pip install -r requirements.txt
-./doctor
-```
+- [Node 22 or newer](https://nodejs.org/en/download)
+- [Python 3.11 or newer](https://www.python.org/downloads/) with numpy, scipy and Pillow, installed with [pip from `scripts/requirements.txt`](https://pip.pypa.io/en/stable/user_guide/#requirements-files)
+- [ffmpeg](https://ffmpeg.org/download.html) with libx264 and aac
+- Playwright with Chromium: run [`npm install`](https://docs.npmjs.com/cli/commands/npm-install) in `scripts/`, then follow Playwright's [browser install guide](https://playwright.dev/docs/browsers#install-browsers)
 
-`scripts/doctor` prints the fix for anything missing. If the Playwright Chromium download is blocked but the machine already has Chrome or Chromium, set `REELLY_CHROMIUM` to that binary; reelly also tries a preinstalled Chromium on its own when the matching Playwright build is missing.
+Then run `scripts/doctor`. It checks every requirement and prints the fix for anything missing.
+
+If the Playwright Chromium download is blocked but the machine already has Chrome or Chromium, set `REELLY_CHROMIUM` to that binary; reelly also tries a preinstalled Chromium on its own when the matching Playwright build is missing.
 
 ## Claude Code on your computer
 
@@ -67,9 +66,9 @@ Cloud sessions start from a fresh clone on an Anthropic-hosted machine, so plugi
 
 Then make sure the cloud environment can run the scripts:
 
-- **ffmpeg and the Python packages**: put them in the environment's setup script, for example `apt-get install -y ffmpeg && python3 -m pip install numpy scipy pillow`.
+- **ffmpeg and the Python packages**: install ffmpeg and the packages in `scripts/requirements.txt` from the environment's setup script.
 - **Node packages**: Claude runs `npm install` in the plugin's `scripts` folder when `doctor` asks for it. The environment's network access must allow the npm registry and PyPI.
-- **Chromium**: Anthropic's cloud images ship a Chromium, and reelly falls back to it when the Playwright build it expects is not downloaded, so `npx playwright install chromium` is usually not needed.
+- **Chromium**: Anthropic's cloud images ship a Chromium, and reelly falls back to it when the Playwright build it expects is not downloaded, so Playwright's own browser download is usually not needed.
 
 A product on `localhost` must run inside the cloud session too (start its dev server there), and the finished `reel.mp4` is in the session's clone: commit it, or download it from the session.
 
@@ -77,9 +76,9 @@ A product on `localhost` must run inside the cloud session too (start its dev se
 
 Codex runs local MCP servers, so it gets reelly through the MCP server.
 
+Clone this repository (for example to `~/reelly`), set up the [requirements](#requirements-every-option) in its `scripts` folder until `scripts/doctor` passes, then register the server:
+
 ```
-git clone https://github.com/toneflix/reelly ~/reelly
-cd ~/reelly/scripts && npm install && npx playwright install chromium && python3 -m pip install -r requirements.txt && ./doctor
 codex mcp add reelly -- node ~/reelly/mcp/server.mjs
 ```
 
@@ -126,7 +125,7 @@ node mcp/server.mjs --http 8765 --root ~/reels-home --public-url https://<your-t
 cloudflared tunnel --url http://127.0.0.1:8765      # or: ngrok http 8765
 ```
 
-The server prints its MCP URL, `https://<your-tunnel-host>/mcp/<token>`. In ChatGPT on the web, add it as a custom MCP server (Settings, then Plugins or Connectors depending on your plan; see OpenAI's [Add custom MCP server](https://developers.openai.com/api/docs/guides/custom-mcp-server) guide) with **No authentication**: the random token in the URL is the secret. Pass `--token` to choose one, or `REELLY_TOKEN`.
+The server prints its MCP URL, `https://<your-tunnel-host>/mcp/<token>`. In ChatGPT on the web, add it as a custom MCP server (Settings, then Plugins or Connectors depending on your plan; see OpenAI's [Add custom MCP server](https://developers.openai.com/api/docs/guides/custom-mcp-server) guide) with **No authentication**: the random token in the URL is the secret. Pass `--token YOUR_TOKEN` to choose one.
 
 What to expect:
 

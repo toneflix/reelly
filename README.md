@@ -25,20 +25,12 @@ Output lands in `reels/<name>/`:
 
 ## Requirements
 
-- Node 22 or newer
-- Python 3.11 or newer with numpy, scipy and Pillow
-- ffmpeg with libx264 and aac
-- Playwright with Chromium
+- [Node 22 or newer](https://nodejs.org/en/download)
+- [Python 3.11 or newer](https://www.python.org/downloads/) with numpy, scipy and Pillow, installed with [pip from `scripts/requirements.txt`](https://pip.pypa.io/en/stable/user_guide/#requirements-files)
+- [ffmpeg](https://ffmpeg.org/download.html) with libx264 and aac
+- Playwright with Chromium: run [`npm install`](https://docs.npmjs.com/cli/commands/npm-install) in `scripts/`, then follow Playwright's [browser install guide](https://playwright.dev/docs/browsers#install-browsers)
 
-```
-cd <plugin>/scripts
-npm install
-npx playwright install chromium
-python3 -m pip install -r requirements.txt
-./doctor
-```
-
-`scripts/doctor` checks every requirement and prints the fix for anything missing.
+Then run `scripts/doctor`. It checks every requirement and prints the fix for anything missing.
 
 ## Install
 
