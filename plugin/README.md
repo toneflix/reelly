@@ -10,6 +10,14 @@ Turn any product that runs in a browser into a cinematic product reel: a 1080p30
 
 Claude does the judgment (studying the product, writing the storyboard and copy, reviewing the result). The [`reelly` npm package](https://www.npmjs.com/package/reelly) does the machinery: deterministic capture in Chromium, titles, a synthesised score, the cut and contact-sheet review. The skill runs it with `npx`. Nothing calls an AI API, and there is no key or account.
 
+## Install
+
+In Claude Code 2.1.275 or later:
+
+```
+/plugin install reelly --marketplace toneflix/reelly
+```
+
 ## Requirements
 
 - [Node 22 or newer](https://nodejs.org/en/download)
