@@ -4,16 +4,38 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish, e.g. 0.4.0
+        required: true
 
 permissions:
-  contents: read
+  contents: write
   id-token: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
 
 jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
+      # Tags like v0.4.0, reelly@0.4.0 or 0.4.0 all give 0.4.0.
+      - name: Resolve version
+        id: version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          INPUT: ${{ inputs.version }}
+        run: |
+          raw="${TAG:-$INPUT}"
+          v="${raw#reelly@}"
+          v="${v#v}"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.target_commitish || github.ref_name }}
 
       - uses: pnpm/action-setup@v6
 
@@ -23,26 +45,34 @@ jobs:
           registry-url: https://registry.npmjs.org
           cache: pnpm
 
-      - run: pnpm install --frozen-lockfile
+      - name: Set version
+        run: node .github/scripts/set-version.mjs "${{ steps.version.outputs.version }}"
 
-      # The plugin pins the engine with reelly@<version>, so every pin must match the package.
-      - name: Check versions
-        run: |
-          v=$(node -p "require('./package.json').version")
-          p=$(node -p "require('./plugin/.claude-plugin/plugin.json').version")
-          [ "$p" = "$v" ] || { echo "plugin.json is $p, package.json is $v"; exit 1; }
-          if [ "${{ github.event_name }}" = release ]; then
-            t="${{ github.event.release.tag_name }}"
-            [ "${t#v}" = "$v" ] || { echo "tag $t does not match package.json $v"; exit 1; }
-          fi
-          stale=$(git grep -nE 'reelly@[0-9]+\.[0-9]+\.[0-9]+' | grep -v "reelly@$v" || true)
-          [ -z "$stale" ] || { echo "pins that are not reelly@$v:"; echo "$stale"; exit 1; }
+      - run: pnpm install --frozen-lockfile
 
       - name: Smoke test
         run: |
           node --check mcp/server.mjs
           node bin/reelly.mjs --version
           pnpm pack --dry-run
+
+      # Commits the version bump to the release branch and moves the release tag onto it.
+      - name: Commit version
+        env:
+          V: ${{ steps.version.outputs.version }}
+          BRANCH: ${{ github.event.release.target_commitish || github.ref_name }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet; then
+            git commit -am "chore: release $V"
+            git push origin "HEAD:$BRANCH"
+          fi
+          if [ -n "$TAG" ]; then
+            git tag -f "$TAG"
+            git push -f origin "refs/tags/$TAG"
+          fi
 
       - run: pnpm publish --access public --provenance --no-git-checks
         env:

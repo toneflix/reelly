@@ -2,11 +2,10 @@
 
 reelly ships twice: the engine as the `reelly` npm package (the repository root), and the Claude Code plugin from `plugin/`. The plugin runs a pinned engine version with `npx -y reelly@<version>`, so both move together.
 
-1. Bump the version in `package.json` and `plugin/.claude-plugin/plugin.json`, and every `reelly@<version>` in `plugin/skills/product-reel/SKILL.md`, `README.md` and `docs/install.md`. `git grep -n 'reelly@[0-9]'` lists them.
-2. Check the package contents with `pnpm pack --dry-run`, then run the demo end to end from the packed tarball (`pnpm pack`, then `npx -y --package=./reelly-<version>.tgz reelly demo reels/lumen` and the remaining steps).
-3. Merge to `main`, then publish a GitHub release tagged `v<version>`. The [Publish to npm](../.github/workflows/publish.yml) workflow checks that the tag, `package.json`, `plugin.json` and every `reelly@<version>` agree, then runs `pnpm publish` with provenance.
-4. Marketplace installs pick up the new plugin version from `main`.
-5. For the Claude plugin directory, submit the `plugin/` folder, not the repository root. The directory accepts only Markdown, JSON and images in it from organizations that aren't Verified, which is why the code lives in the package.
+1. Optionally check the package first: `pnpm pack`, then run the demo end to end from the tarball (`npx -y --package=./reelly-<version>.tgz reelly demo reels/lumen` and the remaining steps).
+2. Publish a GitHub release on `main` tagged with the new version (`v0.4.0`, `reelly@0.4.0` or `0.4.0`). The [Publish to npm](../.github/workflows/publish.yml) workflow sets that version in `package.json`, `plugin/.claude-plugin/plugin.json` and every `reelly@<version>` pin in the docs and skill, commits the change to `main`, moves the tag onto that commit, then runs `pnpm publish` with provenance. You can also run it by hand from the Actions tab with a version.
+3. Marketplace installs pick up the new plugin version from `main`.
+4. For the Claude plugin directory, submit the `plugin/` folder, not the repository root. The directory accepts only Markdown, JSON and images in it from organizations that aren't Verified, which is why the code lives in the package.
 
 ## npm access for the workflow
 
